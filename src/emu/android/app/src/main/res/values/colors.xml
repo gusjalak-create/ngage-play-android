@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#121820</color>
+    <color name="colorPrimaryDark">#0B0F14</color>
+    <color name="colorAccent">#A4E614</color>
+
+    <color name="ic_ducky_background">#0E141B</color>
+    <color name="file_picker_accent">#A4E614</color>
+
+    <!--light theme color (N-Gage Clean Edition)-->
+    <color name="light_color_primary">#1B2430</color>
+    <color name="light_color_primary_dark">#111820</color>
+    <color name="light_color_accent">#68B000</color>
+    <color name="light_color_background">#F4F6F8</color>
+    <color name="light_color_spinner">#111820</color>
+    <color name="light_color_text_primary">#111820</color>
+    <color name="light_color_text_secondary">#3E4C59</color>
+    <color name="light_color_btn_bg_normal">#1B2430</color>
+    <color name="light_color_btn_bg_pressed">#10161E</color>
+    <color name="light_color_config_card">#FFFFFF</color>
+
+    <!--dark theme color (N-Gage Obsidian & Lime)-->
+    <color name="dark_color_primary">#161E27</color>
+    <color name="dark_color_primary_dark">#0B0F14</color>
+    <color name="dark_color_accent">#A4E614</color>
+    <color name="dark_color_background">#0E141B</color>
+    <color name="dark_color_text_primary">#F5F8FA</color>
+    <color name="dark_color_spinner">#A4E614</color>
+    <color name="dark_color_text_secondary">#B4C0CC</color>
+    <color name="dark_color_btn_bg_normal">#6EA800</color>
+    <color name="dark_color_btn_bg_pressed">#588700</color>
+    <color name="dark_color_config_card">#161E27</color>
+
+    <!--N-Gage UI accents-->
+    <color name="ngage_lime">#A4E614</color>
+    <color name="ngage_lime_dark">#5E9100</color>
+    <color name="ngage_surface">#161E27</color>
+    <color name="ngage_surface_border">#2B3847</color>
+</resources>

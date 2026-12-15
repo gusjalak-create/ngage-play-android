@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle radial accent ring -->
+    <path
+        android:fillColor="#18222D"
+        android:pathData="M54,14 A40,40 0 1,0 54,94 A40,40 0 1,0 54,14 Z" />
+
+    <!-- N-Gage taco/handheld outer body -->
+    <path
+        android:fillColor="#263342"
+        android:strokeColor="#A4E614"
+        android:strokeWidth="2.4"
+        android:pathData="M24,36 C16,38 14,46 14,54 C14,62 16,70 24,72 C34,74 74,74 84,72 C92,70 94,62 94,54 C94,46 92,38 84,36 C74,34 34,34 24,36 Z" />
+
+    <!-- Center N-Gage 176x208 portrait-aspect screen bezel -->
+    <path
+        android:fillColor="#0B0F14"
+        android:strokeColor="#3A4C5E"
+        android:strokeWidth="1.2"
+        android:pathData="M43,39 L65,39 C66.6,39 68,40.4 68,42 L68,66 C68,67.6 66.6,69 65,69 L43,69 C41.4,69 40,67.6 40,66 L40,42 C40,40.4 41.4,39 43,39 Z" />
+
+    <!-- Glowing N-Gage Lime screen & Play triangle -->
+    <path
+        android:fillColor="#182B10"
+        android:pathData="M44,42 L64,42 L64,66 L44,66 Z" />
+    <path
+        android:fillColor="#A4E614"
+        android:pathData="M49,47 L61,54 L49,61 Z" />
+
+    <!-- Left 8-way D-pad -->
+    <path
+        android:fillColor="#11171F"
+        android:strokeColor="#5A6E82"
+        android:strokeWidth="1"
+        android:pathData="M27,45 A9,9 0 1,0 27,63 A9,9 0 1,0 27,45 Z" />
+    <path
+        android:fillColor="#A4E614"
+        android:pathData="M25.5,48.5 L28.5,48.5 L28.5,52.5 L32.5,52.5 L32.5,55.5 L28.5,55.5 L28.5,59.5 L25.5,59.5 L25.5,55.5 L21.5,55.5 L21.5,52.5 L25.5,52.5 Z" />
+
+    <!-- Right N-Gage action keypad (highlighted 5 & 7 keys) -->
+    <path
+        android:fillColor="#A4E614"
+        android:pathData="M79,47 A3.2,3.2 0 1,0 79,53.4 A3.2,3.2 0 1,0 79,47 Z" />
+    <path
+        android:fillColor="#A4E614"
+        android:pathData="M85,55 A3.2,3.2 0 1,0 85,61.4 A3.2,3.2 0 1,0 85,55 Z" />
+    <path
+        android:fillColor="#6C8196"
+        android:pathData="M74,56 A2.2,2.2 0 1,0 74,60.4 A2.2,2.2 0 1,0 74,56 Z" />
+    <path
+        android:fillColor="#6C8196"
+        android:pathData="M85.5,47.5 A2.2,2.2 0 1,0 85.5,51.9 A2.2,2.2 0 1,0 85.5,47.5 Z" />
+</vector>
