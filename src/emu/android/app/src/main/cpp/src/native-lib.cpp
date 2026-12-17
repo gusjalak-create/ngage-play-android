@@ -249,6 +249,9 @@ extern "C" JNIEXPORT jobjectArray JNICALL
 Java_com_github_eka2l1_emu_Emulator_getDevices(
     JNIEnv *env,
     jclass clazz) {
+    if (!state || !state->launcher) {
+        return retrieve_jni_string_array_from_vector(env, {});
+    }
     auto control_guard = lock_debug_control();
     return retrieve_jni_string_array_from_vector(env, state->launcher->get_devices());
 }
@@ -307,6 +310,9 @@ Java_com_github_eka2l1_emu_Emulator_isTouchScreenDevice(JNIEnv *env, jclass claz
 extern "C" JNIEXPORT jint JNICALL
 Java_com_github_eka2l1_emu_Emulator_installDevice(JNIEnv *env, jclass clazz, jstring rpkg_path,
     jstring rom_path, jboolean install_rpkg, jboolean isolate_drives) {
+    if (!state || !state->launcher) {
+        return static_cast<jint>(eka2l1::device_installation_general_failure);
+    }
     auto control_guard = lock_debug_control();
     const char *cstr = env->GetStringUTFChars(rpkg_path, nullptr);
     eka2l1::host_path crpkg_path{std::string(cstr)};
@@ -318,8 +324,25 @@ Java_com_github_eka2l1_emu_Emulator_installDevice(JNIEnv *env, jclass clazz, jst
     return state->launcher->install_device(crpkg_path, crom_path, install_rpkg, isolate_drives);
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_com_github_eka2l1_emu_Emulator_installDeviceArchive(JNIEnv *env, jclass clazz, jstring archive_path,
+    jboolean isolate_drives) {
+    if (!state || !state->launcher) {
+        return static_cast<jint>(eka2l1::device_installation_general_failure);
+    }
+    auto control_guard = lock_debug_control();
+    const char *cstr = env->GetStringUTFChars(archive_path, nullptr);
+    eka2l1::host_path carchive_path{std::string(cstr)};
+    env->ReleaseStringUTFChars(archive_path, cstr);
+
+    return state->launcher->install_device_archive(carchive_path, isolate_drives);
+}
+
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_github_eka2l1_emu_Emulator_doesRomNeedRPKG(JNIEnv *env, jclass clazz, jstring rom_path) {
+    if (!state || !state->launcher) {
+        return JNI_FALSE;
+    }
     auto control_guard = lock_debug_control();
     const char *cstr = env->GetStringUTFChars(rom_path, nullptr);
     const bool result = state->launcher->does_rom_need_rpkg(eka2l1::host_path(cstr));

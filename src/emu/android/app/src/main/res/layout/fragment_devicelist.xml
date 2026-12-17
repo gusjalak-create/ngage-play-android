@@ -106,6 +106,27 @@
             android:entries="@array/install_method_entries" />
 
         <LinearLayout
+            android:id="@+id/ll_archive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <Button
+                android:id="@+id/bt_archive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/ngage_archive_btn" />
+
+            <TextView
+                android:id="@+id/tv_archive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="19dp"
+                android:text="@string/ngage_path_to_archive" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/ll_firmware"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">

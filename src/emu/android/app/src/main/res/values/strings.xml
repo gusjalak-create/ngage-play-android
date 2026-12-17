@@ -322,4 +322,20 @@
     <string name="vk_layout_dpad_only">3 - D-Pad Only</string>
     <string name="vk_layout_numpad_only">4 - Numpad Only</string>
     <string name="vk_layout_ngage_handheld">5 - N-Gage Handheld (5 &amp; 7)</string>
+    <string name="ngage_install_method_archive">Archive (.zip / .7z / .rar) — Recommended</string>
+    <string name="ngage_archive_btn">Archive</string>
+    <string name="ngage_path_to_archive">Select .zip / .7z / .rar ROM or firmware</string>
+    <string name="ngage_install_rpkg_missing">This ROM requires an additional RPKG file. Please choose the matching .RPKG file as well.</string>
+    <string name="ngage_install_archive_corrupt">The selected archive could not be opened or is corrupted.</string>
+    <string name="ngage_install_archive_no_device">No valid N-Gage/Symbian ROM, RPKG, or firmware was found inside this archive.</string>
+    <string name="ngage_install_general_error">Failed to install firmware. Make sure the file is a valid Nokia N-Gage / Symbian ROM, RPKG, or firmware dump.</string>
+    <string name="ngage_install_io_error">Could not read selected file: %s</string>
+    <string name="ngage_vpl_not_found">No .vpl file found in this folder. For Nokia N-Gage Classic/QD, use Archive (.zip/.7z/.rar) or Device dump (SYM.ROM).</string>
+    <string name="ngage_select_file_first">Please select a firmware or ROM file first.</string>
+    <string name="ngage_device_installed_restarting">Firmware installed! Restarting app...</string>
+    <string name="ngage_need_firmware_title">N-Gage Firmware Required</string>
+    <string name="ngage_need_firmware_message">Please install a Nokia N-Gage Classic / QD firmware or ROM first before installing games.</string>
+    <string name="ngage_install_firmware_now">Install Firmware Now</string>
+    <string name="ngage_fab_install_game_archive">Install N-Gage Game (.zip / .7z / .rar)</string>
+    <string name="ngage_game_general_error">Failed to install N-Gage game. Make sure the folder or archive contains a valid System/Apps game.</string>
 </resources>

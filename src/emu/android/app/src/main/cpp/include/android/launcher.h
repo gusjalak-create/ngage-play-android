@@ -100,6 +100,7 @@ namespace eka2l1::android {
         std::uint32_t get_current_device();
         bool is_touch_screen_device(const std::string &firmware_code);
         device_installation_error install_device(const eka2l1::host_path &rpkg_path, const eka2l1::host_path &rom_path, bool install_rpkg, bool isolate_drives);
+        device_installation_error install_device_archive(const eka2l1::host_path &archive_path, bool isolate_drives);
         bool does_rom_need_rpkg(const eka2l1::host_path &rom_path);
         std::vector<std::string> get_packages();
         void uninstall_package(std::uint32_t uid, std::int32_t ext_index);

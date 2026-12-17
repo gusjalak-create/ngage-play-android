@@ -229,4 +229,20 @@
     <string name="vk_layout_dpad_only">3 - D-Pad Saja</string>
     <string name="vk_layout_numpad_only">4 - Numpad Saja</string>
     <string name="vk_layout_ngage_handheld">5 - N-Gage Handheld (5 &amp; 7)</string>
+    <string name="ngage_install_method_archive">Arsip (.zip / .7z / .rar) — Direkomendasikan</string>
+    <string name="ngage_archive_btn">Arsip</string>
+    <string name="ngage_path_to_archive">Pilih arsip .zip / .7z / .rar ROM atau firmware</string>
+    <string name="ngage_install_rpkg_missing">ROM ini memerlukan file RPKG tambahan. Silakan pilih juga file .RPKG yang sesuai.</string>
+    <string name="ngage_install_archive_corrupt">Arsip yang dipilih tidak dapat dibuka atau rusak.</string>
+    <string name="ngage_install_archive_no_device">Tidak ditemukan ROM, RPKG, atau firmware N-Gage/Symbian yang valid di dalam arsip ini.</string>
+    <string name="ngage_install_general_error">Gagal memasang firmware. Pastikan file adalah dump ROM, RPKG, atau firmware Nokia N-Gage / Symbian yang valid.</string>
+    <string name="ngage_install_io_error">Tidak dapat membaca file yang dipilih: %s</string>
+    <string name="ngage_vpl_not_found">Tidak ditemukan file .vpl di folder ini. Untuk Nokia N-Gage Classic/QD, gunakan mode Arsip (.zip/.7z/.rar) atau Dump perangkat (SYM.ROM).</string>
+    <string name="ngage_select_file_first">Silakan pilih file firmware atau ROM terlebih dahulu.</string>
+    <string name="ngage_device_installed_restarting">Firmware berhasil dipasang! Memulai ulang aplikasi...</string>
+    <string name="ngage_need_firmware_title">Firmware N-Gage Belum Terpasang</string>
+    <string name="ngage_need_firmware_message">Pasang firmware atau ROM Nokia N-Gage Classic / QD terlebih dahulu sebelum memasang game.</string>
+    <string name="ngage_install_firmware_now">Pasang Firmware Sekarang</string>
+    <string name="ngage_fab_install_game_archive">Pasang Game N-Gage (.zip / .7z / .rar)</string>
+    <string name="ngage_game_general_error">Gagal memasang game N-Gage. Pastikan folder atau arsip berisi folder game System/Apps yang valid.</string>
 </resources>

@@ -66,6 +66,7 @@ import com.github.eka2l1.config.ProfilesFragment;
 import com.github.eka2l1.emu.Emulator;
 import com.github.eka2l1.emu.EmulatorActivity;
 import com.github.eka2l1.info.AboutDialogFragment;
+import com.github.eka2l1.ngage.NGageFileStaging;
 import com.github.eka2l1.ngage.NGagePresetManager;
 import com.github.eka2l1.settings.AppDataStore;
 import com.github.eka2l1.settings.SettingsFragment;
@@ -122,7 +123,11 @@ public class AppsListFragment extends Fragment {
             this::onSDCardResult);
     private final ActivityResultLauncher<Void> openNGageGameLauncher = registerForActivityResult(
             FileUtils.getNativeDirPicker(),
-            this::onNGageGameResult
+            this::onNGageGameFolderResult
+    );
+    private final ActivityResultLauncher<String[]> openNGageGameArchiveLauncher = registerForActivityResult(
+            FileUtils.getFilePicker(),
+            this::onNGageGameArchiveResult
     );
     private final ActivityResultLauncher<String[]> openPreconfiguredPackZIPLauncher = registerForActivityResult(
             FileUtils.getFilePicker(),
@@ -300,9 +305,21 @@ public class AppsListFragment extends Fragment {
         compositeDisposable.clear();
     }
 
+    private boolean ensureFirmwareReadyOrPrompt() {
+        if (Emulator.isInitialized()) {
+            return true;
+        }
+        new AlertDialog.Builder(requireActivity())
+                .setTitle(R.string.ngage_need_firmware_title)
+                .setMessage(R.string.ngage_need_firmware_message)
+                .setPositiveButton(R.string.ngage_install_firmware_now, (d, w) -> switchToDeviceList())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        return false;
+    }
+
     private void onSisResult(String path) {
-        if (!Emulator.isInitialized()) {
-            Toast.makeText(getContext(), R.string.error, Toast.LENGTH_SHORT).show();
+        if (!ensureFirmwareReadyOrPrompt()) {
             return;
         }
         if (path == null) {
@@ -312,8 +329,7 @@ public class AppsListFragment extends Fragment {
     }
 
     private void onSDCardResult(String path) {
-        if (!Emulator.isInitialized()) {
-            Toast.makeText(getContext(), R.string.error, Toast.LENGTH_SHORT).show();
+        if (!ensureFirmwareReadyOrPrompt()) {
             return;
         }
         if (path == null) {
@@ -322,35 +338,70 @@ public class AppsListFragment extends Fragment {
         mountSdCard(path);
     }
 
-    private void onNGageGameResult(String path) {
-        if (!Emulator.isInitialized()) {
-            Toast.makeText(getContext(), R.string.error, Toast.LENGTH_SHORT).show();
+    private void onNGageGameFolderResult(String path) {
+        if (!ensureFirmwareReadyOrPrompt()) {
             return;
         }
         if (path == null) {
             return;
         }
-        installNGageGame(path);
+        installNGageGame(path, true);
+    }
+
+    private void onNGageGameArchiveResult(String path) {
+        if (!ensureFirmwareReadyOrPrompt()) {
+            return;
+        }
+        if (path == null) {
+            return;
+        }
+        installNGageGame(path, false);
     }
 
     @SuppressWarnings("ResultOfMethodCallIgnored")
     @SuppressLint("CheckResult")
     private void installApp(String path) {
-        Completable completable = Emulator.subscribeInstallApp(path);
-        completable.subscribeOn(Schedulers.io())
+        ProgressDialog dialog = new ProgressDialog(getActivity());
+        dialog.setIndeterminate(true);
+        dialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        dialog.setCancelable(false);
+        dialog.setMessage(getText(R.string.processing));
+        dialog.show();
+
+        final Context appCtx = requireContext().getApplicationContext();
+        Completable completable = Completable.create(emitter -> {
+            final String stageId = "sis_install";
+            try {
+                NGageFileStaging.cleanupStage(appCtx, stageId);
+                File staged = NGageFileStaging.stageFile(appCtx, path, stageId, "package.sis");
+                int result = Emulator.installApp(staged.getAbsolutePath());
+                if (result == 0) {
+                    emitter.onComplete();
+                } else {
+                    emitter.onError(new IOException(Integer.toString(result)));
+                }
+            } catch (Exception ex) {
+                emitter.onError(ex);
+            } finally {
+                NGageFileStaging.cleanupStage(appCtx, stageId);
+            }
+        });
+        compositeDisposable.add(completable.subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribeWith(new DisposableCompletableObserver() {
                     @Override
                     public void onComplete() {
+                        dialog.cancel();
                         Toast.makeText(getContext(), R.string.completed, Toast.LENGTH_SHORT).show();
                         restart();
                     }
 
                     @Override
                     public void onError(@NonNull Throwable e) {
+                        dialog.cancel();
                         Toast.makeText(getContext(), R.string.error, Toast.LENGTH_SHORT).show();
                     }
-                });
+                }));
     }
 
     private void mountSdCard(String path) {
@@ -377,35 +428,77 @@ public class AppsListFragment extends Fragment {
         prepareApps();
     }
 
-    private void installNGageGame(String path) {
-        int result = Emulator.installNGageGame(path);
-        if (result == 0) {
-            Toast.makeText(getContext(), R.string.completed, Toast.LENGTH_SHORT).show();
-            restart();
-        } else {
-            int errorResId = R.string.error;
-            switch (result) {
-                case Emulator.INSTALL_NG_GAME_ERROR_NO_GAME_DATA_FOLDER:
-                    errorResId = R.string.install_ng_game_cant_find_data_folder;
-                    break;
+    @SuppressLint("CheckResult")
+    private void installNGageGame(String path, boolean isFolder) {
+        ProgressDialog dialog = new ProgressDialog(getActivity());
+        dialog.setIndeterminate(true);
+        dialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+        dialog.setCancelable(false);
+        dialog.setMessage(getText(R.string.processing));
+        dialog.show();
 
-                case Emulator.INSTALL_NG_GAME_ERROR_MORE_THAN_ONE_DATA_FOLDER:
-                    errorResId = R.string.install_ng_game_more_than_one_game;
-                    break;
-
-                case Emulator.INSTALL_NG_GAME_ERROR_NO_GAME_REGISTERATION_INFO:
-                    errorResId = R.string.install_ng_game_no_game_info_file;
-                    break;
-
-                case Emulator.INSTALL_NG_GAME_ERROR_REGISTERATION_CORRUPTED:
-                    errorResId = R.string.install_ng_game_corrupted_game_info;
-                    break;
-
-                default:
-                    break;
+        final Context appCtx = requireContext().getApplicationContext();
+        Single<Integer> installSingle = Single.fromCallable(() -> {
+            final String stageId = "ngage_game_install";
+            try {
+                NGageFileStaging.cleanupStage(appCtx, stageId);
+                File stagedTarget = isFolder
+                        ? NGageFileStaging.stageFolder(appCtx, path, stageId)
+                        : NGageFileStaging.stageFile(appCtx, path, stageId, "game.zip");
+                return Emulator.installNGageGame(stagedTarget.getAbsolutePath());
+            } finally {
+                NGageFileStaging.cleanupStage(appCtx, stageId);
             }
-            Toast.makeText(getContext(), errorResId, Toast.LENGTH_SHORT).show();
-        }
+        });
+
+        compositeDisposable.add(installSingle.subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribeWith(new DisposableSingleObserver<Integer>() {
+                    @Override
+                    public void onSuccess(@NonNull Integer result) {
+                        dialog.cancel();
+                        if (result == Emulator.INSTALL_NG_GAME_ERROR_NONE) {
+                            Toast.makeText(getContext(), R.string.completed, Toast.LENGTH_SHORT).show();
+                            restart();
+                        } else {
+                            int errorResId = R.string.ngage_game_general_error;
+                            switch (result) {
+                                case Emulator.INSTALL_NG_GAME_ERROR_NO_GAME_DATA_FOLDER:
+                                    errorResId = R.string.install_ng_game_cant_find_data_folder;
+                                    break;
+                                case Emulator.INSTALL_NG_GAME_ERROR_MORE_THAN_ONE_DATA_FOLDER:
+                                    errorResId = R.string.install_ng_game_more_than_one_game;
+                                    break;
+                                case Emulator.INSTALL_NG_GAME_ERROR_NO_GAME_REGISTERATION_INFO:
+                                    errorResId = R.string.install_ng_game_no_game_info_file;
+                                    break;
+                                case Emulator.INSTALL_NG_GAME_ERROR_REGISTERATION_CORRUPTED:
+                                    errorResId = R.string.install_ng_game_corrupted_game_info;
+                                    break;
+                                default:
+                                    break;
+                            }
+                            new AlertDialog.Builder(requireActivity())
+                                    .setTitle(R.string.error)
+                                    .setMessage(errorResId)
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .show();
+                        }
+                    }
+
+                    @Override
+                    public void onError(@NonNull Throwable e) {
+                        dialog.cancel();
+                        String msg = e.getMessage() != null
+                                ? getString(R.string.ngage_install_io_error, e.getMessage())
+                                : getString(R.string.ngage_game_general_error);
+                        new AlertDialog.Builder(requireActivity())
+                                .setTitle(R.string.error)
+                                .setMessage(msg)
+                                .setPositiveButton(android.R.string.ok, null)
+                                .show();
+                    }
+                }));
     }
 
     private void setToggleGridIconStatus(MenuItem item, boolean isGrid) {
@@ -421,15 +514,6 @@ public class AppsListFragment extends Fragment {
 
     @SuppressLint("CheckResult")
     private void extractPreconfiguredPack(String inputPath, String destPath, String destPathTemp) {
-        InputStream sourceZipStream;
-
-        try {
-            sourceZipStream = getContext().getContentResolver().openInputStream(Uri.parse(inputPath));
-        } catch (FileNotFoundException ex) {
-            Toast.makeText(getContext(), R.string.fail_to_install_preconfigured_pack, Toast.LENGTH_LONG).show();
-            return;
-        }
-
         ProgressDialog dialog = new ProgressDialog(getActivity());
         dialog.setIndeterminate(true);
         dialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);
@@ -437,35 +521,60 @@ public class AppsListFragment extends Fragment {
         dialog.setMessage(getText(R.string.processing));
         dialog.show();
 
+        final Context appCtx = requireContext().getApplicationContext();
         Single<Boolean> extractPackSingle = Single.create(emitter -> {
-           try {
-               ZipUtils.unzip(sourceZipStream, new File(destPathTemp));
+            final String stageId = "pack_install";
+            try {
+                NGageFileStaging.cleanupStage(appCtx, stageId);
+                File stagedArchive = NGageFileStaging.stageFile(appCtx, inputPath, stageId, "pack.zip");
 
-               if (destPath != null) {
-                    File destRealFile = new File(destPath);
-                    FileUtils.deleteDirectory(destRealFile);
+                // First try EKA2L1's smart native archive installer (.zip / .7z / .rar):
+                // handles ROM+RPKG, unpacked drives/z + roms at any depth, and Nokia VPL/FPSX packs.
+                Emulator.ensureNativeStarted();
+                int nativeResult = Emulator.installDeviceArchive(stagedArchive.getAbsolutePath(), false);
+                if (nativeResult == Emulator.INSTALL_DEVICE_ERROR_NONE) {
+                    emitter.onSuccess(true);
+                    return;
+                }
 
-                    new File(destPathTemp + "/data").renameTo(destRealFile);
-                    FileUtils.deleteDirectory(new File(destPathTemp));
-               }
-           } catch (IOException io)
-           {
-               // Delete temporary folder
-               FileUtils.deleteDirectory(new File(destPathTemp));
-               emitter.onError(io);
-               return;
-           }
+                // If native archive installer didn't recognize a device layout, fall back to legacy data/ ZIP unpack.
+                if (nativeResult == Emulator.INSTALL_DEVICE_ERROR_ARCHIVE_NO_DEVICE
+                        && stagedArchive.getName().toLowerCase().endsWith(".zip")) {
+                    try (InputStream fis = new java.io.FileInputStream(stagedArchive)) {
+                        ZipUtils.unzip(fis, new File(destPathTemp));
+                        if (destPath != null) {
+                            File unpackedData = new File(destPathTemp + "/data");
+                            if (!unpackedData.exists()) {
+                                FileUtils.deleteDirectory(new File(destPathTemp));
+                                emitter.onError(new IOException(Integer.toString(nativeResult)));
+                                return;
+                            }
+                            File destRealFile = new File(destPath);
+                            FileUtils.deleteDirectory(destRealFile);
+                            unpackedData.renameTo(destRealFile);
+                            FileUtils.deleteDirectory(new File(destPathTemp));
+                        }
+                    }
+                    emitter.onSuccess(true);
+                    return;
+                }
 
-           emitter.onSuccess(true);
+                emitter.onError(new IOException(Integer.toString(nativeResult)));
+            } catch (Exception ex) {
+                FileUtils.deleteDirectory(new File(destPathTemp));
+                emitter.onError(ex);
+            } finally {
+                NGageFileStaging.cleanupStage(appCtx, stageId);
+            }
         });
 
-        extractPackSingle.subscribeOn(Schedulers.io())
+        compositeDisposable.add(extractPackSingle.subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribeWith(new DisposableSingleObserver<Boolean>() {
                     @SuppressLint("CheckResult")
                     @Override
                     public void onSuccess(@NonNull Boolean result) {
-                        Toast.makeText(getContext(), R.string.completed, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(getContext(), R.string.ngage_device_installed_restarting, Toast.LENGTH_SHORT).show();
                         dialog.cancel();
 
                         restart();
@@ -473,10 +582,15 @@ public class AppsListFragment extends Fragment {
 
                     @Override
                     public void onError(@NonNull Throwable e) {
-                        Toast.makeText(getContext(), (destPath != null) ? R.string.fail_to_install_preconfigured_pack_and_rollback : R.string.fail_to_install_preconfigured_pack, Toast.LENGTH_LONG).show();
                         dialog.cancel();
+                        CharSequence msg = NGageFileStaging.mapDeviceInstallError(requireContext(), e);
+                        new AlertDialog.Builder(requireActivity())
+                                .setTitle(R.string.error)
+                                .setMessage(msg)
+                                .setPositiveButton(android.R.string.ok, null)
+                                .show();
                     }
-                });
+                }));
     }
 
     private void onPreconfiguredPackZIPResult(String sourcePath) {
@@ -486,27 +600,17 @@ public class AppsListFragment extends Fragment {
 
         String dataFolderPath = Emulator.getEmulatorDir() + "/data";
         String dataFolderPathTemp = Emulator.getEmulatorDir() + "/data_temp";
-
         File dataFolder = new File(dataFolderPath);
 
         if (dataFolder.exists()) {
-            new AlertDialog.Builder(getContext())
-                    .setTitle(R.string.delete_existing_data_title)
-                    .setMessage(R.string.delete_existing_data)
-                    .setPositiveButton(android.R.string.yes, (d, i) -> {
-                        extractPreconfiguredPack(sourcePath, dataFolderPath, dataFolderPathTemp);
-                    })
-                    .setNegativeButton(android.R.string.cancel, (d, i) -> {
-                        Toast.makeText(getContext(), R.string.cancelled, Toast.LENGTH_SHORT).show();
-                    })
-                    .show();
+            extractPreconfiguredPack(sourcePath, dataFolderPath, dataFolderPathTemp);
         } else {
             extractPreconfiguredPack(sourcePath, null, Emulator.getEmulatorDir());
         }
     }
 
     private void openPreconfiguredZIPFilePicker() {
-        openPreconfiguredPackZIPLauncher.launch(new String[] { "*.zip" });
+        openPreconfiguredPackZIPLauncher.launch(new String[] { ".zip", ".7z", ".rar", ".ZIP", ".7Z", ".RAR" });
     }
 
     @Override
@@ -557,6 +661,7 @@ public class AppsListFragment extends Fragment {
 
     private void showNGageFabMenu() {
         CharSequence[] items = new CharSequence[]{
+                getString(R.string.ngage_fab_install_game_archive),
                 getString(R.string.ngage_fab_install_game),
                 getString(R.string.ngage_fab_install_pack),
                 getString(R.string.ngage_fab_install_sis),
@@ -567,16 +672,27 @@ public class AppsListFragment extends Fragment {
                 .setItems(items, (dialog, which) -> {
                     switch (which) {
                         case 0:
-                            openNGageGameLauncher.launch(null);
+                            if (ensureFirmwareReadyOrPrompt()) {
+                                openNGageGameArchiveLauncher.launch(new String[]{".zip", ".7z", ".rar", ".ZIP", ".7Z", ".RAR"});
+                            }
                             break;
                         case 1:
-                            openPreconfiguredZIPFilePicker();
+                            if (ensureFirmwareReadyOrPrompt()) {
+                                openNGageGameLauncher.launch(null);
+                            }
                             break;
                         case 2:
-                            openSisLauncher.launch(new String[]{".sis", ".sisx"});
+                            openPreconfiguredZIPFilePicker();
                             break;
                         case 3:
-                            openSDCardLauncher.launch(null);
+                            if (ensureFirmwareReadyOrPrompt()) {
+                                openSisLauncher.launch(new String[]{".sis", ".sisx"});
+                            }
+                            break;
+                        case 4:
+                            if (ensureFirmwareReadyOrPrompt()) {
+                                openSDCardLauncher.launch(null);
+                            }
                             break;
                         default:
                             break;
@@ -609,7 +725,11 @@ public class AppsListFragment extends Fragment {
         new AlertDialog.Builder(requireActivity())
                 .setTitle(R.string.ngage_guide_title)
                 .setMessage(R.string.ngage_guide_message)
-                .setPositiveButton(R.string.ngage_guide_btn_game, (d, w) -> openNGageGameLauncher.launch(null))
+                .setPositiveButton(R.string.ngage_guide_btn_game, (d, w) -> {
+                    if (ensureFirmwareReadyOrPrompt()) {
+                        openNGageGameArchiveLauncher.launch(new String[]{".zip", ".7z", ".rar", ".ZIP", ".7Z", ".RAR"});
+                    }
+                })
                 .setNeutralButton(R.string.ngage_guide_btn_pack, (d, w) -> openPreconfiguredZIPFilePicker())
                 .setNegativeButton(R.string.ngage_guide_btn_rom, (d, w) -> switchToDeviceList())
                 .show();
@@ -656,7 +776,9 @@ public class AppsListFragment extends Fragment {
                     .addToBackStack(null)
                     .commit();
         } else if (itemId == R.id.action_install_ng_game) {
-            openNGageGameLauncher.launch(null);
+            if (ensureFirmwareReadyOrPrompt()) {
+                openNGageGameLauncher.launch(null);
+            }
         } else if (itemId == R.id.action_install_preconfigured_pack) {
             openPreconfiguredZIPFilePicker();
         } else if (itemId == R.id.action_switch_devices) {

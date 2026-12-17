@@ -85,6 +85,9 @@ public class Emulator {
     public static final int INSTALL_DEVICE_ERROR_ROFS_CORRUPTED = 9;
     public static final int INSTALL_DEVICE_ERROR_ROM_CORRUPTED = 10;
     public static final int INSTALL_DEVICE_ERROR_FPSX_CORRUPTED = 11;
+    public static final int INSTALL_DEVICE_ERROR_RPKG_MISSING = 12;
+    public static final int INSTALL_DEVICE_ERROR_ARCHIVE_CORRUPT = 13;
+    public static final int INSTALL_DEVICE_ERROR_ARCHIVE_NO_DEVICE = 14;
 
     private static final int STORAGE_ERROR_SUCCESS = 0;
     private static final int STORAGE_ERROR_UNKNOWN = -1;
@@ -319,9 +322,17 @@ public class Emulator {
         return items;
     }
 
+    public static synchronized void ensureNativeStarted() {
+        if (!load) {
+            init = startNative(debugControlPort);
+            load = true;
+        }
+    }
+
     public static Completable subscribeInstallDevice(String rpkgPath, String romPath, boolean installRPKG,
                                                      boolean isolateDrives) {
         return Completable.create(emitter -> {
+            ensureNativeStarted();
             int installResult = installDevice(rpkgPath, romPath, installRPKG, isolateDrives);
 
             if (installResult == 0) {
@@ -329,6 +340,26 @@ public class Emulator {
             } else {
                 emitter.onError(new IOException(Integer.toString(installResult)));
             }
+        });
+    }
+
+    public static Completable subscribeInstallDeviceArchive(String archivePath, boolean isolateDrives) {
+        return Completable.create(emitter -> {
+            ensureNativeStarted();
+            int installResult = installDeviceArchive(archivePath, isolateDrives);
+
+            if (installResult == 0) {
+                emitter.onComplete();
+            } else {
+                emitter.onError(new IOException(Integer.toString(installResult)));
+            }
+        });
+    }
+
+    public static Single<Integer> subscribeInstallNGageGame(String path) {
+        return Single.create(emitter -> {
+            int result = installNGageGame(path);
+            emitter.onSuccess(result);
         });
     }
 
@@ -819,6 +850,8 @@ public class Emulator {
     public static native boolean isTouchScreenDevice(String firmwareCode);
 
     public static native int installDevice(String rpkgPath, String romPath, boolean installRPKG, boolean isolateDrives);
+
+    public static native int installDeviceArchive(String archivePath, boolean isolateDrives);
 
     public static native boolean doesRomNeedRPKG(String romPath);
 

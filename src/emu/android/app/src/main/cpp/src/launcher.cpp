@@ -34,6 +34,7 @@
 #include <common/path.h>
 #include <common/fileutils.h>
 #include <services/fbs/fbs.h>
+#include <system/installation/archive.h>
 #include <system/installation/firmware.h>
 #include <system/installation/rpkg.h>
 #include <utils/locale.h>
@@ -280,6 +281,7 @@ namespace eka2l1::android {
         eka2l1::host_path rom_resident_path(add_path(conf->storage, "roms/"));
 
         eka2l1::common::create_directories(rom_resident_path);
+        eka2l1::common::create_directories(root_z_path);
 
         bool need_add_rpkg = false;
 
@@ -309,6 +311,28 @@ namespace eka2l1::android {
             common::copy_file(rom_path, eka2l1::host_path{add_path(rom_directory, "SYM.ROM")}, true);
         }
 
+        return device_installation_none;
+    }
+
+    device_installation_error launcher::install_device_archive(const eka2l1::host_path &archive_path, bool isolate_drives) {
+        device_manager *dvc_mngr = sys->get_device_manager();
+
+        eka2l1::host_path root_z_path(add_path(conf->storage, "drives/z/"));
+        eka2l1::host_path rom_resident_path(add_path(conf->storage, "roms/"));
+
+        eka2l1::common::create_directories(rom_resident_path);
+        eka2l1::common::create_directories(root_z_path);
+
+        const device_installation_error result = eka2l1::loader::install_archive(
+            dvc_mngr, archive_path, rom_resident_path, root_z_path, isolate_drives,
+            nullptr, nullptr,
+            [](const std::vector<std::string> &variants) -> int { return 0; });
+
+        if (result != device_installation_none) {
+            return result;
+        }
+
+        dvc_mngr->save_devices();
         return device_installation_none;
     }
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="install_method_entries">
+        <item>@string/ngage_install_method_archive</item>
         <item>@string/device_dump</item>
         <item>@string/firmware</item>
     </string-array>
